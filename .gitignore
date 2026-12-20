@@ -1,0 +1,20 @@
+# Python
+backend/.venv/
+backend/.data/
+**/__pycache__/
+*.pyc
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Android generated (built by GitHub Actions or local Capacitor)
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/.gradle/
+frontend/android/local.properties
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log

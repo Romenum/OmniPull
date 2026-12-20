@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: universal-downloader-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /api/health
