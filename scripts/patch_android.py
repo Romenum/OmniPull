@@ -271,7 +271,7 @@ public class WebViewCaptureActivity extends Activity {
                 + "    if(!toks[0]||toks[0].indexOf('data:')===0) return;"
                 + "    var sc=0;"
                 + "    if(toks[1]){"
-                + "      var m=toks[1].match(/^(\\d+(?:\\.\\d+)?)(w|x)$/i);"
+                + "      var m=toks[1].match(/^(\\\\d+(?:\\\\.\\\\d+)?)(w|x)$/i);"
                 + "      if(m) sc=m[2].toLowerCase()==='w'?parseFloat(m[1]):parseFloat(m[1])*1000;"
                 + "    }"
                 + "    if(sc>=bestScore){bestScore=sc; bestUrl=toks[0];}"
