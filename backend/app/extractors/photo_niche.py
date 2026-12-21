@@ -459,7 +459,102 @@ async def extract_deviantart_public(url: str, platform: dict[str, Any]) -> dict[
 
 
 async def extract_500px_public(url: str, platform: dict[str, Any]) -> dict[str, Any]:
-    """Extracts high-resolution photography from 500px."""
+    """Extracts high-resolution photography from 500px via GraphQL (api-neo.500px.com) with HTML fallback."""
+    photo_m = re.search(r"500px\.com/photo/([A-Za-z0-9_-]+)", url)
+    if photo_m:
+        photo_id = photo_m.group(1)
+        import uuid
+
+        gql_payload = {
+            "operationName": "getPhotoById",
+            "variables": {"id": photo_id},
+            "query": (
+                "query getPhotoById($id: ID!) { "
+                "getPhotoById(id: $id) { "
+                "id title description width height "
+                "uploader { username displayName } "
+                "urls { size_600 size_1024 size_2048 size_4k } "
+                "} }"
+            ),
+        }
+        cookies = get_cookies_dict_for_url("https://500px.com")
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(connect=15.0, read=25.0, write=15.0, pool=15.0),
+                follow_redirects=True,
+            ) as client:
+                r = await client.post(
+                    "https://api-neo.500px.com/graphql",
+                    json=gql_payload,
+                    cookies=cookies or None,
+                    headers={
+                        "User-Agent": NAV_HEADERS["User-Agent"],
+                        "Content-Type": "application/json",
+                        "Origin": "https://500px.com",
+                        "Referer": "https://500px.com/",
+                        "x-500px-device-id": str(uuid.uuid4()),
+                    },
+                )
+                if r.status_code == 200:
+                    photo = ((r.json().get("data") or {}).get("getPhotoById")) or None
+                    if photo and photo.get("urls"):
+                        urls_obj = photo["urls"]
+                        uploader = photo.get("uploader") or {}
+                        author = uploader.get("username") or uploader.get("displayName")
+                        title = (photo.get("title") or f"500px_{photo_id}").strip()[:120]
+                        orig_w = photo.get("width")
+                        orig_h = photo.get("height")
+
+                        qualities: list[dict[str, Any]] = []
+                        seen_u: set[str] = set()
+                        for key, lbl in [
+                            ("size_4k", "4K"),
+                            ("size_2048", "2048px"),
+                            ("size_1024", "1024px"),
+                            ("size_600", "600px"),
+                        ]:
+                            u = urls_obj.get(key)
+                            if not u or u in seen_u:
+                                continue
+                            seen_u.add(u)
+                            qualities.append(
+                                _simple_image_quality(
+                                    qid=f"500px_{key}",
+                                    url=u,
+                                    label=f"{lbl} (Máxima disponível)" if len(qualities) == 0 else lbl,
+                                    short_label=lbl,
+                                    width=orig_w if len(qualities) == 0 else None,
+                                    height=orig_h if len(qualities) == 0 else None,
+                                    recommended=len(qualities) == 0,
+                                )
+                            )
+
+                        if qualities:
+                            item = _make_image_item(
+                                item_id=f"500px_{photo_id}",
+                                platform_id="500px",
+                                author=author,
+                                title=title,
+                                source_url=url,
+                                qualities=qualities,
+                            )
+                            return {
+                                "url": url,
+                                "platform": platform,
+                                "mode": "social",
+                                "engine": "500px_graphql",
+                                "title": title,
+                                "author": author,
+                                "site_name": "500px",
+                                "thumbnail": item["thumbnail"],
+                                "description": (photo.get("description") or "")[:300] or None,
+                                "no_watermark": False,
+                                "ffmpeg_available": has_ffmpeg(),
+                                "items": [item],
+                            }
+        except Exception:
+            pass
+
     html, final_url = await _fetch_text(url)
     soup = BeautifulSoup(html, "html.parser")
 
