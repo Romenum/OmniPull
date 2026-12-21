@@ -507,13 +507,21 @@ async def extract_500px_public(url: str, platform: dict[str, Any]) -> dict[str, 
 
                         qualities: list[dict[str, Any]] = []
                         seen_u: set[str] = set()
-                        for key, lbl in [
-                            ("size_4k", "4K"),
-                            ("size_2048", "2048px"),
-                            ("size_1024", "1024px"),
-                            ("size_600", "600px"),
-                        ]:
-                            u = urls_obj.get(key)
+                        u_1024 = urls_obj.get("size_1024")
+                        u_2048 = urls_obj.get("size_2048")
+                        u_4k = urls_obj.get("size_4k")
+
+                        candidates: list[tuple[str, str, str]] = []
+                        if u_4k and u_4k != u_1024 and u_4k != u_2048:
+                            candidates.append(("size_4k", u_4k, "4K"))
+                        if u_2048 and u_2048 != u_1024:
+                            candidates.append(("size_2048", u_2048, "2048px"))
+                        if u_1024:
+                            candidates.append(("size_1024", u_1024, "1024px"))
+                        if urls_obj.get("size_600"):
+                            candidates.append(("size_600", urls_obj["size_600"], "600px"))
+
+                        for key, u, lbl in candidates:
                             if not u or u in seen_u:
                                 continue
                             seen_u.add(u)
@@ -523,8 +531,8 @@ async def extract_500px_public(url: str, platform: dict[str, Any]) -> dict[str, 
                                     url=u,
                                     label=f"{lbl} (Máxima disponível)" if len(qualities) == 0 else lbl,
                                     short_label=lbl,
-                                    width=orig_w if len(qualities) == 0 else None,
-                                    height=orig_h if len(qualities) == 0 else None,
+                                    width=orig_w if (len(qualities) == 0 and lbl in ("4K", "2048px")) else None,
+                                    height=orig_h if (len(qualities) == 0 and lbl in ("4K", "2048px")) else None,
                                     recommended=len(qualities) == 0,
                                 )
                             )
