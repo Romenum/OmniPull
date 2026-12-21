@@ -516,6 +516,7 @@ def extract_with_ytdlp(url: str, platform: dict[str, Any]) -> dict[str, Any]:
         },
     }
     try:
+        import curl_cffi  # noqa: F401
         from yt_dlp.networking.impersonate import ImpersonateTarget
 
         ydl_opts["impersonate"] = ImpersonateTarget("chrome")
